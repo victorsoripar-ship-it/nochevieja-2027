@@ -47,7 +47,7 @@ const pool=[
 'Seis vasos con agua en triángulo por lado. Lanzad por turnos y retirad cada vaso acertado. Gana quien vacíe el campo rival. El otro equipo tiene un último tiro para empatar. En empate, un vaso por lado y muerte súbita.',
 'Un vaso vacío por persona al borde de la mesa. Con un toque, haced que caiga boca abajo. Solo entonces sale el siguiente del equipo. Gana el primer equipo que complete el relevo.',
 'Vende una servilleta como si costara 3.000 €|Haz una pasarela a cámara lenta|Imita a alguien del grupo hasta que lo reconozcan|Narra un duelo de miradas como una final de Champions|Baila como un robot sin batería|Pide matrimonio a una silla|Inventa un himno para el grupo|Haz de DJ en una boda sin música|Cuenta tu día como si fuera una película de terror|Presenta las campanadas desde Marte|Da las noticias sin enseñar los dientes|Haz una escena de celos con un cojín|Canta el menú de la cena como una ópera|Explica cómo se abre una puerta como si fuera un tutorial|Imita tres emojis y que acierten dos|Haz reír al grupo sin hablar|Da un discurso de agradecimiento por ganar un calcetín|Baila flamenco con las manos',
-'Reguetón de los 2000|Canción de verbena|Temazo de karaoke|Sintonía de una serie|Canción de verano|Pop español|Tema de película|Canción con un nombre|Rock de estadio|Éxito latino',
+'Gasolina~Daddy Yankee|Danza Kuduro~Don Omar y Lucenzo|Despacito~Luis Fonsi y Daddy Yankee|El perdón~Nicky Jam y Enrique Iglesias|Dákiti~Bad Bunny y Jhay Cortez|Tití me preguntó~Bad Bunny|Mi gente~J Balvin y Willy William|Dile~Don Omar|Safaera~Bad Bunny, Jowell & Randy y Ñengo Flow|La Gozadera~Gente de Zona y Marc Anthony|Bailando~Enrique Iglesias, Descemer Bueno y Gente de Zona|La camisa negra~Juanes|La bicicleta~Carlos Vives y Shakira|Waka Waka~Shakira y Freshlyground|Hips Don’t Lie~Shakira y Wyclef Jean|La tortura~Shakira y Alejandro Sanz|Vivir mi vida~Marc Anthony|La vida es un carnaval~Celia Cruz|Suavemente~Elvis Crespo|Obsesión~Aventura|La bachata~Manuel Turizo|Provenza~Karol G|Tusa~Karol G y Nicki Minaj|Despechá~Rosalía|Todo de ti~Rauw Alejandro|Pepas~Farruko|Ella y yo~Aventura y Don Omar|Yo quiero bailar~Sonia y Selena|Dime~Beth|La Macarena~Los del Río|Aserejé~Las Ketchup|La bomba~King África|El baile del gorila~Melody|La flaca~Jarabe de Palo|Rosas~La Oreja de Van Gogh|Zapatillas~El Canto del Loco|Corazón partío~Alejandro Sanz|Ave María~David Bisbal|Cuando zarpa el amor~Camela|Como Camarón~Estopa|A quién le importa~Alaska y Dinarama|Fiesta pagana~Mägo de Oz|Devuélveme a mi chica~Hombres G|Soldadito marinero~Fito & Fitipaldis|Un año más~Mecano|20 de abril~Celtas Cortos|Mi gran noche~Raphael|Resistiré~Dúo Dinámico|Las de la intuición~Shakira|Viva la Vida~Coldplay|We Will Rock You~Queen|Dancing Queen~ABBA|Billie Jean~Michael Jackson|Wannabe~Spice Girls|Bad Romance~Lady Gaga|Flowers~Miley Cyrus|Shape of You~Ed Sheeran|Blinding Lights~The Weeknd|Barbie Girl~Aqua|I Will Survive~Gloria Gaynor|YMCA~Village People',
 'Monta y recoge tres veces una pirámide de seis vasos|Saca cuatro pelotas de una caja de pañuelos atada a la cintura sin usar las manos|Encesta tres pelotas con un bote en un vaso|Traslada diez tapones con dos palillos|Apila ocho vasos usando solo la mano menos hábil|Derriba seis vasos lanzando calcetines desde dos metros|Ponte diez pinzas en la camiseta con una sola mano|Mantén dos globos en el aire durante todo el minuto|Separa veinte cartas por palo con una mano',
 'Un dinosaurio intenta ligar en una discoteca|Un portero para un penalti y se le caen los pantalones|Un astronauta persigue a una gallina|Papá Noel se queda atascado en la chimenea|Un DJ espanta una abeja y se carga la mesa|Un zombi aprende a bailar salsa|Un mimo monta un mueble sin instrucciones|Una abuela hace surf y pierde la dentadura|Un pingüino se depila con cera|Un ladrón pisa un juguete que hace ruido',
 'Excusas para llegar tarde|Países|Cosas que hay en el baño|Marcas de coches|Famosos españoles|Peores lugares para una cita|Equipos de fútbol|Platos con patatas|Nombres con A|Superpoderes inútiles',
@@ -81,11 +81,34 @@ let audio
 function start(n){clearInterval(timer);try{audio=audio||new AudioContext();audio.resume()}catch{}
 let end=Date.now()+1000*n;timer=setInterval(()=>{let left=Math.ceil((end-Date.now())/1000);$('clock').textContent=left>0?(g==7?'● ● ●':left+' s'):(g==7?'¡BUM!':'¡Tiempo!');if(left<=0){clearInterval(timer);navigator.vibrate?.(200);if(audio){let o=audio.createOscillator(),v=audio.createGain();v.gain.value=.12;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.4)}}},100)}
 const skip=()=>F('Pasar sin puntos','record([],0)',''),deal=()=>s.deck[g][turn()%s.deck[g].length],win=(a,p,t)=>F(t+' · +'+p,'record(['+a+'],'+p+')')
+function music(step=0){
+const r=turn(),j=who()
+s.duel??={songs:shuffle(pool[4].split('|')),rounds:[]}
+const m=s.duel
+const h=m.rounds[r]??={side:Math.random()<.5?0:1,players:shuffle(ids.filter(i=>i!==j))}
+save()
+const teams=[h.players.slice(0,4),h.players.slice(4)]
+teams[h.side].push(j)
+const side=h.side?'B':'A',song=m.songs[r%m.songs.length].split('~')
+const head=tag('Ronda '+(r+1)+' · DJ del equipo '+side)+title(N(j))
+const groups=teams.map((a,i)=>box(tag('Equipo '+(i?'B':'A'))+a.map(p=>p===j?'<strong>'+N(p)+' (DJ)</strong>':N(p)).join(' · '))).join('')
+const answer=box(tag(step===1?'Solo para el DJ':'Solución')+title(song[0])+para(song[1]))
+if(step===0)return render(head+para('Pasa el móvil a '+N(j)+'. Solo el DJ puede ver la canción.')+F('Soy '+N(j)+' · Ver canción','music(1)')+groups+para('El DJ tararea sin letra. Los otros ocho compiten 4 contra 4. El primer equipo que acierte el título suma 5 puntos por persona, incluido el DJ si gana su equipo.'))
+if(step===1){render(head+answer+F('Ocultar y jugar','music(2)')+F('No la conozco · Cambiar canción','changeSong()','')+para('Tararea para los dos equipos. No des pistas sobre el título ni el artista.'));secret=true;return}
+if(step===2)return render(head+box(title('¡A tararear!')+clock(30))+F('Mostrar solución','music(3)')+groups)
+render(head+answer+win(teams[0],5,'Gana A')+win(teams[1],5,'Gana B')+skip()+groups)
+}
+function changeSong(){
+let a=s.duel.songs,k=turn()%a.length
+if(k+1===a.length){a.push(...shuffle(pool[4].split('|').filter(x=>x!==a[k])))}
+a.push(a.splice(k,1)[0]);music(1)
+}
 function play(){
+if(g===4)return music()
 let r=turn(),j=who(),k=who(1),d=deal(),a=ids.slice(1,5).map(who),b=ids.slice(5).map(who),head=tag('Ronda '+(r+1)),t=''
 if([0,8,11,13,17].includes(g))return roles()
-if([1,2,4,15].includes(g)){
-t=para(g==4?'El DJ piensa una canción de la categoría y la tararea sin letra. El primero en acertar título e intérprete gana la ronda. Si nadie acierta, pasad.':g==15?'Cada equipo forma dos parejas. Bailad sobre una hoja por pareja. Al parar la música, dobladla por la mitad. Si alguien pisa fuera, su pareja queda eliminada. Gana el equipo de la última pareja.':pool[g])+title((g==4?'DJ': 'Árbitro')+' · '+N(j))+(g==4?tag(d):'')+box(tag('Equipo A')+title(list(a))+win(a,5,'Gana A'))+box(tag('Equipo B')+title(list(b))+win(b,5,'Gana B'))+para('Cada victoria suma 5 puntos por persona. El turno de dirigir cambia en cada ronda.')}
+if([1,2,15].includes(g)){
+t=para(g==15?'Cada equipo forma dos parejas. Bailad sobre una hoja por pareja. Al parar la música, dobladla por la mitad. Si alguien pisa fuera, su pareja queda eliminada. Gana el equipo de la última pareja.':pool[g])+title('Árbitro'+' · '+N(j))+box(tag('Equipo A')+title(list(a))+win(a,5,'Gana A'))+box(tag('Equipo B')+title(list(b))+win(b,5,'Gana B'))+para('Cada victoria suma 5 puntos por persona. El turno de dirigir cambia en cada ronda.')}
 if(g==3||g==5)t=title(N(j))+(g==3?para('Pincha un globo y juega el reto que aparece aquí. También vale sin globos.'):'')+box(title(d)+(g==5?clock(60):''))+win(j,g==5?5:3,'¡Conseguido!')
 if(g==6||g==9)return mime(false)
 if(g==7)t=para('Decid una respuesta sin repetir y pasad el móvil. Cuando explote, toca el nombre de quien lo tenía. Pierde 1 punto.')+box(title(d)+'<div class="clock center" id="clock">?</div>'+F('Activar bomba','start(15+Math.floor(Math.random()*31))'))+pick('record([@],-1)')
