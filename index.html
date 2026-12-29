@@ -1,0 +1,122 @@
+<!doctype html><html lang="es"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#110f20"><meta name="robots" content="noindex"><title>Nochevieja 2027 · Juegos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;background:#110f20;font:16px/1.45 system-ui,sans-serif;--lime:#d4fc61;--pink:#ff83bc}main{max-width:970px;margin:auto;padding:20px 16px calc(120px + env(safe-area-inset-bottom))}button,input,select{font:inherit;color:inherit;background:#302d45;border:0;border-radius:15px;padding:13px;font-weight:700;cursor:pointer;min-height:47px;max-width:100%;touch-action:manipulation}button:active{transform:scale(.97)}button:hover{filter:brightness(1.09)}button,select{overflow-wrap:anywhere}button svg{vertical-align:middle}header{position:relative;padding:16px 0 25px;isolation:isolate}header svg{position:absolute;height:106%;width:43%;top:-12%;right:-2%;z-index:-1}h1,h2,h3{line-height:1.04;letter-spacing:-.045em;margin:12px 0}h1{font-size:clamp(2rem,7vw,4.2rem);font-weight:950}header h1{font-size:clamp(1.7rem,8.2vw,4.8rem);font-style:italic;letter-spacing:-.07em;margin:6px 0;line-height:.96}header strong{display:block;color:var(--lime);font-size:1.65em}small{font-size:.8rem;font-weight:650}label,.tag{font-size:.81rem;letter-spacing:.08em;font-weight:800;text-transform:uppercase}label{display:block;margin:10px 0;color:var(--lime)}.line,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.row>*{flex:1;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.card{position:relative;text-align:left;overflow:hidden;padding:15px;color:#161329;min-height:167px;display:flex;flex-direction:column;justify-content:space-between;border-radius:21px;background:var(--c)}.card b{font-size:clamp(1.12rem,5vw,1.52rem);letter-spacing:-.04em;line-height:1.04;max-width:92%;font-weight:900}.card svg{position:absolute;right:2px;bottom:18px;width:57%;height:57%}.card small{align-self:flex-start;background:#ffffffad;padding:4px 8px;border-radius:8px;margin:6px 0;z-index:1}.wide{grid-column:1/-1;min-height:125px;justify-content:center}.wide svg{bottom:2px;height:94%;width:35%}.wide b{max-width:63%;font-size:1.45rem}.wide small{align-self:start}.card span{font-size:.85rem;font-weight:750}.panel,.entry{background:#211e34;padding:18px;border-radius:21px;margin:12px 0}.entry{margin:6px 0;padding:11px 14px;overflow-wrap:anywhere}.entry b{flex:1}.entry strong{color:var(--lime)}.primary{background:var(--lime);color:#17152b}.pink{background:var(--pink);color:#17152b}.full,select,input{width:100%;margin:5px 0}nav{background:#1b192cf7;border-top:1px solid #ffffff20;display:flex;position:fixed;bottom:0;left:0;right:0;justify-content:center;padding:5px 0 calc(6px + env(safe-area-inset-bottom));z-index:3}nav button{background:none;font-size:.81rem;color:#c4bfd9;flex:1;max-width:180px;padding:8px 0}nav svg{display:block;margin:0 auto 4px}nav .active{color:var(--lime)}p{color:#d5d0e7}#toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:white;color:#181527;width:max-content;max-width:92%;border-radius:16px;box-shadow:0 6px 25px #0006;font-weight:800;padding:12px 18px;pointer-events:none;z-index:4}#toast:empty{display:none}.center{text-align:center}.clock{font-size:3.4rem;font-weight:900;font-variant-numeric:tabular-nums;color:var(--lime)}.play{max-width:540px;margin:auto}.play h2{line-height:1.18}.avatar{background:var(--c);color:#151327;border-radius:50%;display:grid;place-items:center;min-width:34px;height:34px;font-weight:900}.tiny{padding:9px 13px;font-size:.88rem}.muted{color:#c3bcd9}.face{font-size:3rem}details{margin:18px 0}summary{cursor:pointer;font-weight:750}button:disabled{opacity:.55}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:17px}.card{min-height:207px;padding:21px}.wide{min-height:140px}.wide svg{right:4%}.wide b{font-size:2rem}header svg{right:3%}main{padding-top:32px}}
+</style>
+<main id="app"></main><nav></nav><aside role="status" id="toast"></aside>
+<script>
+const $=id=>document.getElementById(id),ids=[0,1,2,3,4,5,6,7,8],colors=['#bc9aff','#ff8eb6','#75ddfc','#ffd46d','#9decc4','#ffa16f','#dee975','#94afff','#fea4da'],games='Misiones secretas|Beer Pong|Flip Cup|Globos con retos|Duelo musical|Minuto para ganar|Teléfono gestual|La bomba|El impostor|Lectura de labios|¿Quién es más probable…?|Karaoke con infiltrado|Cabeza, hombros y vaso|Asesino del guiño|Regalo infinito|Baile del periódico|La subasta|Palabra prohibida'.split('|')
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let names=[]
+try{names=decodeURIComponent(location.hash.slice(1)).split(',')}catch{}
+const clean=x=>x.replace(/[^\p{L} 0-9_-]/gu,'').trim().slice(0,18)
+names=ids.map(i=>clean(names[i]||'')||'Jugador '+(i+1))
+const key='noche27:'+names.join(','),fresh=()=>({names,order:shuffle(ids),log:[],round:{},deck:{},seen:{}})
+let s=fresh(),g=-1,timer,timeout,secret=false,extra=false
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+function toast(t){clearTimeout(timeout);$('toast').textContent=t;timeout=setTimeout(()=>$('toast').textContent='',2100)}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{toast('El navegador no permite guardar')}}
+const N=i=>s.names[i],B=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',F=(t,a,c='primary')=>B(t,a,'full '+c),line=(a,b)=>'<div class="line">'+a+b+'</div>',row=(a,b)=>'<div class="row">'+a+b+'</div>',box=t=>'<section class="panel">'+t+'</section>',title=t=>'<h2>'+t+'</h2>',para=t=>'<p>'+t+'</p>',tag=t=>'<label>'+t+'</label>',list=a=>a.map(N).join(' · ')
+const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 6M17 5h4q0 7-5 6M12 14v6m-5 1h10','M3 20v-2a7 5 0 0 1 14 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6m1 4q4 1 3 6','M12 3a9 9 0 1 1-8 5M3 3v6h6M12 7v6l4 2']
+function render(t){
+clearInterval(timer);secret=false;$('toast').textContent=''
+$('app').innerHTML=g==-1?t:'<div class="play">'+line(B('Cerrar','go(-1)','tiny'),'<small class="muted">NOCHEVIEJA 2027</small>')+'<h1>'+(games[g]||['','Juegos','Marcador','Grupo','Historial'][-g])+'</h1>'+t+'</div>'
+document.querySelector('nav').innerHTML=['Juegos','Marcador','Grupo','Historial'].map((l,i)=>B('<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'+l,'go('+(-1-i)+')',(g>=0?0:-g-1)==i?'active':'')).join('')
+scrollTo(0,0)}
+const star='<path d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="white" stroke="none"/>'
+function disco(){
+let tiles=''
+for(let i=-6;i<6;i++)for(let j=-6;j<6;j++){
+let pt=(a,b)=>[Math.round(51*Math.sin(a*.2618)*Math.cos(b*.2618)),Math.round(51*Math.sin(b*.2618))].join(',')
+tiles+='<polygon points="'+[pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1)].join(' ')+'" fill="'+['#7049d1','#b09cff','#eee5ff','#fff','#ac70fa','#ff92d1','#7560eb'][Math.abs(i*13+j*7+i*j+31)%7]+'"/>'}
+return '<svg viewBox="0 0 160 148"><path d="M80 0V30" stroke="#ba9bff" stroke-width="2"/><g transform="translate(80 78) rotate(19)" stroke="#271445" stroke-width="1">'+tiles+'</g>'+[[25,44],[121,101],[57,57],[139,24],[25,122],[149,65]].map(([x,y],i)=>'<g transform="translate('+x+' '+y+') scale('+(i<3?1.35:.65)+')">'+star+'</g>').join('')+'<path d="M11 80l10 4m99 49l5-8M41 20l5 8" stroke="#d4fc61" stroke-width="5"/><path d="M137 43l9-4M7 104l6-8M53 138l6-6" stroke="#ff80ba" stroke-width="5"/></svg>'}
+const cup='<path d="M22 30h56L70 88Q50 96 30 88Z" fill="#fd405b"/><path d="M34 40l5 40" stroke="#ffa090" stroke-width="6"/><ellipse cx="50" cy="30" rx="30" ry="7" fill="white"/><ellipse cx="50" cy="31" rx="23" ry="4" fill="#971548" stroke="none"/>'
+function art(i){return '<svg viewBox="0 0 110 110" stroke="#19152b" stroke-width="3.5" stroke-linejoin="round"><g transform="translate(8 10) rotate(-13 50 50)">'+[
+'<rect x="4" y="21" width="92" height="61" rx="7" fill="#fff5df"/><path d="M6 24L50 62L95 24" fill="#ffe394"/><circle cx="50" cy="56" r="15" fill="#fe608d"/><path d="M50 49v14m-7-7h14m-12-5l10 10m0-10l-10 10"/>',
+cup+'<circle cx="65" cy="9" r="12" fill="#fff"/>',
+'<g transform="rotate(150 50 50)">'+cup+'</g><path d="M17 65Q-2 23 43 12l-9-6m9 6l-7 12" fill="none"/>',
+'<path d="M48 65q-20 12 0 19t-6 15" fill="none"/><path d="M44 62C-25 2 89-24 75 31Q71 52 50 62L55 70H40Z" fill="#ff5796"/><path d="M27 29q0-9 10-13" stroke="white" fill="none" stroke-width="6"/>',
+'<path d="M59 14v55a15 12 0 1 1-9-10V5h40v19H59" fill="#915afa"/><circle cx="32" cy="47" r="23" fill="#fff"/><path d="M16 32l32 30M10 73l11-12 8 7-11 13z" fill="#ff608e"/>',
+'<path fill="white" d="M39 0h22v11H39zM48 11v9"/><circle cx="50" cy="56" r="37" fill="#aa8bff"/><circle cx="50" cy="56" r="29" fill="white"/><path d="M50 32v24l16 8" fill="none"/>',
+'<path d="M7 9h70v48H42L20 74V57H7Z" fill="#fff"/><path d="M34 43h57v37H78v13L61 80H34Z" fill="#f983bc"/><path d="M43 61h38M19 26h41" stroke-width="6"/>'
+][i]+'</g><g transform="translate(97 25)">'+star+'</g><g transform="translate(14 86) scale(.7)">'+star+'</g></svg>'}
+function home(){render('<header>'+disco()+'<div class="tag">31 DIC · 9 JUGADORES</div><h1>NOCHEVIEJA<strong>2027</strong></h1></header>'+line(title('Elige juego'),B('⚄  Al azar','go(1+Math.floor(Math.random()*(extra?17:6)))','tiny'))+'<div class="grid">'+games.slice(0,7).map((n,i)=>'<button style="--c:'+colors[i]+'" class="card '+(i?'':'wide')+'" onclick="go('+i+')"><b>'+n+'</b><small>'+['Toda la noche','4 vs 4','4 vs 4','Individual','Equipos','60 segundos','En grupo'][i]+'</small>'+(!i?'<span>'+Object.keys(s.seen[0]||{}).length+' de 9 repartidas</span>':'')+art(i)+'</button>').join('')+'</div><br>'+F(extra?'Ocultar extras':'Ver otros 11 juegos','extra=!extra;home()','')+(extra?games.slice(7).map((n,i)=>F(n,'go('+(i+7)+')','')).join(''):'') )}
+
+const pool=[
+'Haz que tres personas choquen los cinco contigo|Consigue que alguien mire debajo de la mesa|Logra que alguien te enseñe un paso de baile|Cuela «ornitorrinco» en dos conversaciones distintas|Haz que alguien diga «año nuevo, vida nueva»|Consigue que dos personas hagan una ola contigo|Haz que alguien imite un animal sin pedírselo directamente|Consigue un brindis por las patatas|Haz que dos personas discutan si la tortilla lleva cebolla|Logra que alguien te dibuje un corazón|Consigue que alguien te pregunte si estás de broma|Haz que tres personas posen como superhéroes',
+'Seis vasos con agua en triángulo por lado. Lanzad por turnos y retirad cada vaso acertado. Gana quien vacíe el campo rival. El otro equipo tiene un último tiro para empatar. En empate, un vaso por lado y muerte súbita.',
+'Un vaso vacío por persona al borde de la mesa. Con un toque, haced que caiga boca abajo. Solo entonces sale el siguiente del equipo. Gana el primer equipo que complete el relevo.',
+'Vende una servilleta como si costara 3.000 €|Haz una pasarela a cámara lenta|Imita a alguien del grupo hasta que lo reconozcan|Narra un duelo de miradas como una final de Champions|Baila como un robot sin batería|Pide matrimonio a una silla|Inventa un himno para el grupo|Haz de DJ en una boda sin música|Cuenta tu día como si fuera una película de terror|Presenta las campanadas desde Marte|Da las noticias sin enseñar los dientes|Haz una escena de celos con un cojín|Canta el menú de la cena como una ópera|Explica cómo se abre una puerta como si fuera un tutorial|Imita tres emojis y que acierten dos|Haz reír al grupo sin hablar|Da un discurso de agradecimiento por ganar un calcetín|Baila flamenco con las manos',
+'Reguetón de los 2000|Canción de verbena|Temazo de karaoke|Sintonía de una serie|Canción de verano|Pop español|Tema de película|Canción con un nombre|Rock de estadio|Éxito latino',
+'Monta y recoge tres veces una pirámide de seis vasos|Saca cuatro pelotas de una caja de pañuelos atada a la cintura sin usar las manos|Encesta tres pelotas con un bote en un vaso|Traslada diez tapones con dos palillos|Apila ocho vasos usando solo la mano menos hábil|Derriba seis vasos lanzando calcetines desde dos metros|Ponte diez pinzas en la camiseta con una sola mano|Mantén dos globos en el aire durante todo el minuto|Separa veinte cartas por palo con una mano',
+'Un dinosaurio intenta ligar en una discoteca|Un portero para un penalti y se le caen los pantalones|Un astronauta persigue a una gallina|Papá Noel se queda atascado en la chimenea|Un DJ espanta una abeja y se carga la mesa|Un zombi aprende a bailar salsa|Un mimo monta un mueble sin instrucciones|Una abuela hace surf y pierde la dentadura|Un pingüino se depila con cera|Un ladrón pisa un juguete que hace ruido',
+'Excusas para llegar tarde|Países|Cosas que hay en el baño|Marcas de coches|Famosos españoles|Peores lugares para una cita|Equipos de fútbol|Platos con patatas|Nombres con A|Superpoderes inútiles',
+'Paella|Aeropuerto|Canguro|Champú|Discoteca|Piscina|Croqueta|Campanadas|Dentista|Gimnasio|Tortilla|Helado|Ascensor|Playa|Cine|Taxi|Nevera|Tiburón',
+'Mi abuela es DJ en Ibiza|Anoche me casé con un cactus|El vecino colecciona pelucas|La croqueta me miró primero|Tengo un pato en el maletero|El jamón ha pedido vacaciones|Mi dentista baila bachata|El perro se ha comido las uvas|La suegra conduce un tractor',
+'¿Quién se perdería en su propia calle?|¿Quién se haría viral por accidente?|¿Quién llegaría tarde a su boda?|¿Quién se casaría en Las Vegas?|¿Quién acabaría de DJ en la fiesta del vecino?|¿Quién ganaría un reality?|¿Quién se dormiría antes de las uvas?|¿Quién olvidaría dónde aparcó?|¿Quién montaría un bar en una isla?',
+'Cumpleaños feliz|La Macarena|Despacito|Aserejé|Waka Waka|Bailando|La bicicleta|La Bamba|La vida es un carnaval',
+'','', '', '',
+'Marcas de ropa|Ciudades españolas|Animales de cuatro patas|Cantantes|Películas de animación|Palabras que riman con casa|Capitales europeas|Comidas italianas|Objetos que caben en un bolsillo',
+'Sí|No|Vale|Año|Fiesta|Móvil|Vaso|Música|Gracias|Yo|Qué|Ahora']
+const turn=()=>s.round[g]||0,who=(k=0)=>s.order[(turn()+k)%9],points=i=>s.log.reduce((v,e)=>v+(e.a.includes(i)?e.p:0),0)
+function record(a,p,next=true,label=games[g],flag=''){
+s.log.push({a,p,g,label,next,flag})
+if(next){s.round[g]=turn()+1;if([8,11,13].includes(g))s.seen[g]={}}
+save();go(g);toast(p?list(a)+' '+(p>0?'+':'')+p:'Ronda cerrada')}
+function undo(){let e=s.log.pop();if(e.next)s.round[e.g]--;save();go(g);toast('Resultado deshecho')}
+function pick(action,except=-1){return '<div class="grid">'+ids.filter(i=>i!=except).map(i=>B(N(i),action.replaceAll('@',i))).join('')+'</div>'}
+function go(i){g=i;if(i==-1)return home()
+if(i==-2){let rank=ids.slice().sort((a,b)=>points(b)-points(a)),top=rank.filter(j=>points(j)==points(rank[0]))
+return render((s.log.length?box(tag(top.length>1?'Empate en cabeza':'En cabeza')+title(list(top))):para('El primer resultado pondrá en marcha la clasificación.'))+rank.map(j=>'<div class="line entry"><small>'+(rank.findIndex(k=>points(k)==points(j))+1)+'º</small><span class="avatar" style="--c:'+colors[j]+'">'+N(j)[0]+'</span><b>'+N(j)+'</b><strong>'+points(j)+' pts</strong>'+B('±','adjust('+j+')','tiny')+'</div>').join('')+historyBtn()+para('Los puntos son individuales. Las victorias por equipos suman a cada integrante. Usa ± para ajustar premios o penalizaciones.'))}
+if(i==-3)return render(para('Los nueve juegan con este móvil. Los cambios se guardan en este navegador.')+ids.map(j=>'<input id="p'+j+'" aria-label="Jugador '+(j+1)+'" maxlength="18" value="'+N(j)+'">').join('')+F('Guardar nombres','rename()')+F('Nueva partida','resetAsk()',''))
+if(i==-4)return render(historyBtn()+(s.log.length?[...s.log].reverse().map(e=>box(line('<b>'+e.label+'</b>',(e.p>0?'+':'')+e.p)+'<div>'+list(e.a)+'</div>')).join(''):para('Aquí aparecerán los resultados.')))
+if(!s.deck[g]){s.deck[g]=shuffle(pool[g].split('|'));s.seen[g]={};save()}
+play()}
+function historyBtn(){return s.log.length?F('Deshacer último resultado','undo()',''):''}
+function rename(){let a=ids.map(i=>clean($('p'+i).value));if(a.includes('')||new Set(a.map(x=>x.toLowerCase())).size<9)return toast('Usa nueve nombres diferentes');s.names=a;save();go(-1);toast('Grupo guardado')}
+function resetAsk(){render(box(title('¿Empezar de cero?')+para('Se borrarán los puntos, el historial y los secretos. Se conservan los nombres.')+F('Borrar partida','names=s.names;s=fresh();save();go(-1)','pink')+F('Cancelar','go(-3)','')))}
+function adjust(j){render(title(N(j))+'<div class="grid">'+[-3,-1,1,2,3,5,7,10].map(p=>B((p>0?'+':'')+p,'record(['+j+'],'+p+',false,\'Ajuste\')','primary')).join('')+F('Cancelar','go(-2)',''))}
+function clock(n){return '<div class="center clock" id="clock">'+n+' s</div>'+F('Iniciar '+n+' s','start('+n+')','')}
+let audio
+function start(n){clearInterval(timer);try{audio=audio||new AudioContext();audio.resume()}catch{}
+let end=Date.now()+1000*n;timer=setInterval(()=>{let left=Math.ceil((end-Date.now())/1000);$('clock').textContent=left>0?(g==7?'● ● ●':left+' s'):(g==7?'¡BUM!':'¡Tiempo!');if(left<=0){clearInterval(timer);navigator.vibrate?.(200);if(audio){let o=audio.createOscillator(),v=audio.createGain();v.gain.value=.12;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.4)}}},100)}
+const skip=()=>F('Pasar sin puntos','record([],0)',''),deal=()=>s.deck[g][turn()%s.deck[g].length],win=(a,p,t)=>F(t+' · +'+p,'record(['+a+'],'+p+')')
+function play(){
+let r=turn(),j=who(),k=who(1),d=deal(),a=ids.slice(1,5).map(who),b=ids.slice(5).map(who),head=tag('Ronda '+(r+1)),t=''
+if([0,8,11,13,17].includes(g))return roles()
+if([1,2,4,15].includes(g)){
+t=para(g==4?'El DJ piensa una canción de la categoría y la tararea sin letra. El primero en acertar título e intérprete gana la ronda. Si nadie acierta, pasad.':g==15?'Cada equipo forma dos parejas. Bailad sobre una hoja por pareja. Al parar la música, dobladla por la mitad. Si alguien pisa fuera, su pareja queda eliminada. Gana el equipo de la última pareja.':pool[g])+title((g==4?'DJ': 'Árbitro')+' · '+N(j))+(g==4?tag(d):'')+box(tag('Equipo A')+title(list(a))+win(a,5,'Gana A'))+box(tag('Equipo B')+title(list(b))+win(b,5,'Gana B'))+para('Cada victoria suma 5 puntos por persona. El turno de dirigir cambia en cada ronda.')}
+if(g==3||g==5)t=title(N(j))+(g==3?para('Pincha un globo y juega el reto que aparece aquí. También vale sin globos.'):'')+box(title(d)+(g==5?clock(60):''))+win(j,g==5?5:3,'¡Conseguido!')
+if(g==6||g==9)return mime(false)
+if(g==7)t=para('Decid una respuesta sin repetir y pasad el móvil. Cuando explote, toca el nombre de quien lo tenía. Pierde 1 punto.')+box(title(d)+'<div class="clock center" id="clock">?</div>'+F('Activar bomba','start(15+Math.floor(Math.random()*31))'))+pick('record([@],-1)')
+if(g==10)t=title(d)+para('A la de tres, señalad. La persona más votada tiene 30 segundos para defenderse. Si os convence, gana 3 puntos. En empate, repetid la votación entre los finalistas.')+clock(30)+pick('record([@],3)')
+if(g==12||g==16)t=title(N(j)+' vs '+N(k))+box(g==12?para(N(who(2))+' da órdenes al azar. Tocaos la cabeza, los hombros o las rodillas. Al grito de «¡vaso!», gana quien coja primero el vaso de plástico del centro.'):title(d)+para('Pujad por cuántos ejemplos distintos podéis nombrar en 30 segundos. Si la puja más alta falla, gana el rival.')+clock(30))+win(j,3,N(j))+win(k,3,N(k))
+if(g==14)t=para('Envolved un premio en varias capas. Con guantes de cocina, intentad abrirlo mientras la siguiente persona tira dos dados hasta sacar dobles. Pasad los guantes en cada doble. Gana quien quite la última capa.')+title('Empieza '+N(j))+F('Tirar dados','dice()')+'<h2 class="center" id="dice"></h2>'+tag('Ganador · +5')+pick('record([@],5)')
+render(head+t+skip())}
+function dice(){let d=()=>Math.floor(Math.random()*6)+1,a=d(),b=d();$('dice').textContent=a+' · '+b+(a==b?' ¡Cambio!':' Sigue')}
+function mime(show){let j=who(),k=who(g==6?8:1)
+render(tag('Solo para '+N(j))+para(g==6?'En fila, de espaldas. Pasa el gesto de uno en uno, sin hablar. La última persona debe adivinar la escena. Orden de juego<br><br>'+list(ids.map(who)):N(k)+' debe leer los labios de '+N(j)+' sin escuchar la frase. Vocaliza sin emitir sonido.')+(show?box(title(deal())+F('Ocultar y jugar','mimeEnd()')):F('Ver en privado','mime(true)'))+skip());secret=show}
+function mimeEnd(){render(title('Adivina '+N(who(g==6?8:1)))+clock(60)+F('Ver solución','solution()',''))}
+function solution(){render(box(title(deal()))+win([who(),who(g==6?8:1)],3,'Acierto de ambos')+skip())}
+
+function roles(){
+let seen=s.seen[g],count=Object.keys(seen).length,j=ids.find(i=>!seen[i]),fixed=g==0||g==17
+let intro={0:'Cumple tu misión sin que te pillen. Al final, el grupo valida cada éxito (+10). Descubrir una misión da 5 puntos y fallar una acusación resta 3.',8:'Ocho personas comparten palabra. Dad una pista por turno y votad a quien creáis que improvisa.',11:'Ocho ven el título y una persona improvisa. Cantad a la vez. A los 20 segundos votad al infiltrado.',13:'El asesino elimina con un guiño discreto. Si te guiña, espera cinco segundos y di que estás fuera. Si le descubrís antes de que queden dos, ganáis.',17:'Cada uno tiene una palabra que debe evitar. Al terminar el reparto, enseñad la lista para intentar que los demás caigan. Cada despiste resta un punto.'}
+let t=para(intro[g])+tag(count+' de 9 repartidas')
+if(count<9)t+=box(title('Pasa el móvil a '+N(j))+F('Soy '+N(j)+' · Ver carta','reveal('+j+')'))
+else if(!fixed)t+=box(title('¡Todos listos!')+(g==11?clock(20):'')+F('Resolver ronda','resolveRole()'))
+else t+=title('Reparto completo')+(g==17?ids.map(i=>line(N(i)+' · '+s.deck[g][i],B('−1','record(['+i+'],-1,false)','tiny'))).join(''):'')
+if(g==0)t+=ids.filter(i=>seen[i]).map(i=>{let done=s.log.some(e=>e.flag=='m'+i)
+return '<div class="entry">'+line('<b>'+N(i)+'</b>',done?'Cerrada':B('Consultar','reveal('+i+')','tiny'))+(done?'':row(B('Éxito +10','record(['+i+'],10,false,games[0],\'m'+i+'\')','tiny primary'),B('Acusar','accuse('+i+')','tiny')))+'</div>'}).join('')
+render(t)}
+function accuse(i){render(title('¿Quién acusa a '+N(i)+'?')+pick('checkAcc('+i+',@)',i)+F('Cancelar','play()',''))}
+function checkAcc(i,j){render(title(N(i)+', ¿ha acertado '+N(j)+'?')+para('Decidlo sin desvelar la misión si falla.')+F('Sí · +5 para '+N(j),'record(['+j+'],5,false,\'Acierto\',\'m'+i+'\')')+F('No · −3 para '+N(j),'record(['+j+'],-3,false,\'Acusación fallida\')','pink')+F('Cancelar','play()',''))}
+function special(){return (s.order[0]+turn()*5+g+s.deck[g][0].length)%9}
+function reveal(i){let x=g==0||g==17?s.deck[g][i]:i==special()?(g==13?'Eres el asesino':g==8?'Eres el impostor':'Eres el infiltrado'):g==13?'Eres inocente':deal()
+render(tag('Solo para '+N(i))+box(title(x)+F('Ocultar carta','hideCard('+i+')')));secret=true}
+function hideCard(i){s.seen[g][i]=true;save();play()}
+function resolveRole(){let j=special();render(para('Cerrad la votación antes de revelar la carta. En caso de empate, repetidla.')+F('Revelar identidad','resultRole()')+F('Volver','play()',''))}
+function resultRole(){let j=special();render(title(N(j))+(g==13?'':para(deal()))+win(ids.filter(i=>i!=j),2,'Gana el grupo')+win(j,8,'Gana '+N(j))+skip())}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&secret)go(g)})
+go(-1)
+</script></html>
