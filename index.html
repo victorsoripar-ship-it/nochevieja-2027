@@ -27,6 +27,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.ran
 let names=[]
 try{names=decodeURIComponent(location.hash.slice(1)).split(',')}catch{}
 const clean=x=>x.replace(/[^\p{L} 0-9_-]/gu,'').trim().slice(0,18)
+if(names.length===8)ids.pop()
 names=ids.map(i=>clean(names[i]||'')||'Jugador '+(i+1))
 const key='noche27:'+names.join(','),fresh=()=>({names,order:shuffle(ids),log:[],round:{},deck:{},seen:{}})
 let s=fresh(),g=-1,timer,timeout,secret=false,homeY=0
@@ -98,7 +99,7 @@ let choices=games.map((_,i)=>i).filter(i=>i>0&&(!battleOnly||i>=18)&&minPlayers(
 if(!choices.length)return toast('Reincorpora jugadores desde Grupo')
 go(shuffle(choices)[0])}
 function roster(){
-render(tag(size()+' en juego · '+(9-size())+' fuera')+para('Al retirar a alguien, sus puntos se congelan y deja de entrar en los sorteos. Puede volver con el mismo marcador.')+
+render(tag(size()+' en juego · '+(ids.length-size())+' fuera')+para('Al retirar a alguien, sus puntos se congelan y deja de entrar en los sorteos. Puede volver con el mismo marcador.')+
 ids.map(i=>'<div class="entry">'+line('<b>'+N(i)+'</b>'+ '<strong>'+points(i)+' pts</strong>',B(out(i)?'Volver':'Retirar','askOut('+i+')',out(i)?'tiny primary':'tiny'))+(out(i)?'<small class="muted">🔒 Puntos congelados</small>':'')+'</div>').join('')+
 '<details><summary>Editar nombres</summary>'+ids.map(j=>'<input id="p'+j+'" aria-label="Jugador '+(j+1)+'" maxlength="18" value="'+N(j)+'">').join('')+F('Guardar nombres','rename()')+'</details>'+F('Nueva partida','resetAsk()',''))}
 function askOut(i){
@@ -119,8 +120,8 @@ let pos=place(scores,i),change=place(prev,i)-pos
 let tone=delta[i]>0?'#d4fc61':delta[i]<0?'#ff8eb6':'#bcb8cd'
 let left=100*(Math.min(scores[i],0)-lo)/range,w=Math.abs(scores[i])*100/range
 return '<div class="runrow '+(pos===1?'leader':'')+'"><b>'+pos+'º</b><div class="runner"><b>'+N(i)+'</b>'+(out(i)?' 🔒':'')+'<div class="track"><i style="left:'+left+'%;width:'+w+'%;background:'+(scores[i]<0?'#ff8eb6':colors[i])+'"></i></div></div><small style="color:'+(change>0?'#d4fc61':'#ffaabe')+'">'+(change?(change>0?'▲':'▼')+Math.abs(change):'')+'</small><b style="color:'+tone+'">'+(out(i)?'Fijo':delta[i]?signed(delta[i]):'—')+'</b><strong>'+scores[i]+'</strong></div>'}).join('')
-let message=leaders.length===9?'¡Empate total!':leaders.length>1?'¡Empate en cabeza!':N(leaders[0])+' lidera'
-let sub=gap?N(second)+' está a '+gap+' punto'+(gap===1?'':'s')+' del liderato.':leaders.length===9?'La próxima ronda puede romper el empate.':list(leaders)
+let message=leaders.length===ids.length?'¡Empate total!':leaders.length>1?'¡Empate en cabeza!':N(leaders[0])+' lidera'
+let sub=gap?N(second)+' está a '+gap+' punto'+(gap===1?'':'s')+' del liderato.':leaders.length===ids.length?'La próxima ronda puede romper el empate.':list(leaders)
 render('<div class="rally">'+tag(e.m===2?'⚡ Ronda doble':'Clasificación · '+(e.rows.length?'Resultado guardado':'Sin puntos'))+title(message)+'<div>'+sub+'</div></div><div class="runrow legend"><span>Pos.</span><span>Jugador</span><span>Puesto</span><span>Ronda</span><span>Total</span></div>'+bar+
 (e.rows.filter(v=>v.bonus||v.challenge).map(v=>box('<b>'+N(v.i)+'</b> · '+(v.challenge?'🎭 '+v.challenge:'🔥 +5 por racha incluidos'))).join(''))+
 '<div class="continue">'+row(B(e.next?'Otra ronda':'Continuar','go(g)','primary'),B('Elegir juego','go(-1)'))+'</div>'+historyBtn())}
@@ -203,11 +204,11 @@ return box(line('<b>'+e.label+'</b>',e.m===2?'⚡ ×2':'')+(e.rows?e.rows.length
 function board(final=false){
 let data=ids.map(stats),rank=ids.slice().sort((i,j)=>data[j].total-data[i].total)
 let place=i=>rank.findIndex(j=>data[j].total===data[i].total)+1
-let last=rank.filter(i=>data[i].total===data[rank[8]].total)
+let last=rank.filter(i=>data[i].total===data[rank[rank.length-1]].total)
 let active=s.log.some(e=>e.rows?e.rows.length:e.a.length)
 if(final){
 s.finalTask??=shuffle(['Presenta las primeras noticias del año imitando a un robot.','Desfila por el salón como si llevaras el traje más caro del mundo.','Dedica una serenata improvisada al mando de la tele.','Narra la recogida de vasos como una final de Champions.','Baila 20 segundos a cámara lenta mientras los demás hacen de público.'])[0];save()
-return render(tag('Nochevieja 2027')+title('Podio final')+[1,2,3].map(n=>{let people=rank.filter(i=>place(i)===n);return people.length?box('<div class="center"><div class="face">'+['','🥇','🥈','🥉'][n]+'</div>'+title(list(people))+'<strong>'+points(people[0])+' pts</strong></div>'):''}).join('')+(last.length===9?para('¡Empate total! Jugad otra ronda para desempatar.'):box(tag('🔴 Farolillo rojo')+title(list(last))+para(s.finalTask)))+F('Volver al marcador','board()'))}
+return render(tag('Nochevieja 2027')+title('Podio final')+[1,2,3].map(n=>{let people=rank.filter(i=>place(i)===n);return people.length?box('<div class="center"><div class="face">'+['','🥇','🥈','🥉'][n]+'</div>'+title(list(people))+'<strong>'+points(people[0])+' pts</strong></div>'):''}).join('')+(last.length===ids.length?para('¡Empate total! Jugad otra ronda para desempatar.'):box(tag('🔴 Farolillo rojo')+title(list(last))+para(s.finalTask)))+F('Volver al marcador','board()'))}
 render((active?F('🏆 Ver podio final','board(true)'):para('Los resultados se guardan en este móvil.'))+
 rank.map(i=>{let {total,w,l,st,used}=data[i];return '<div class="entry">'+line('<span class="avatar" style="--c:'+colors[i]+'">'+place(i)+'º</span><b>'+N(i)+'</b><strong>'+total+' pts</strong>',out(i)?'<small>🔒 Fuera</small>':B('±','adjust('+i+')','tiny'))+
 '<small>'+w+' victorias · '+l+' derrotas · '+(w+l?Math.round(100*w/(w+l))+' %':'—')+'</small><br><small class="muted">'+(st?'Racha de '+Math.abs(st)+(st>0?' V':' D'):'Sin racha')+' · Comodín '+(used?'gastado':'disponible')+'</small></div>'}).join('')+historyBtn()+
@@ -221,8 +222,8 @@ if(size()<minPlayers(i))return render(box(title('Faltan jugadores')+para('Este j
 if(!s.deck[g]){s.deck[g]=shuffle(pool[g].split('|'));s.seen[g]={};save()}
 play()}
 function historyBtn(){return s.log.length?F('Deshacer último resultado','undo()',''):''}
-function rename(){let a=ids.map(i=>clean($('p'+i).value));if(a.includes('')||new Set(a.map(x=>x.toLowerCase())).size<9)return toast('Usa nueve nombres diferentes');s.names=a;save();go(-1);toast('Grupo guardado')}
-function resetAsk(){render(box(title('¿Empezar de cero?')+para('Se borrarán los puntos, el historial y los secretos. Se conservan los nombres y vuelven a jugar los nueve.')+F('Borrar partida','names=s.names;s=fresh();save();go(-1)','pink')+F('Cancelar','go(-3)','')))}
+function rename(){let a=ids.map(i=>clean($('p'+i).value));if(a.includes('')||new Set(a.map(x=>x.toLowerCase())).size<ids.length)return toast('Usa nombres diferentes para todo el grupo');s.names=a;save();go(-1);toast('Grupo guardado')}
+function resetAsk(){render(box(title('¿Empezar de cero?')+para('Se borrarán los puntos, el historial y los secretos. Se conservan los nombres y vuelve a jugar todo el grupo.')+F('Borrar partida','names=s.names;s=fresh();save();go(-1)','pink')+F('Cancelar','go(-3)','')))}
 function adjust(j){if(out(j))return;render(title(N(j))+'<div class="grid">'+[-3,-1,1,2,3,5,7,10].map(p=>B((p>0?'+':'')+p,'record(['+j+'],'+p+',false,\'Ajuste\')','primary')).join('')+F('Cancelar','go(-2)',''))}
 function clock(n){return '<div class="center clock" id="clock">'+n+' s</div>'+F('Iniciar '+n+' s','start('+n+')','')}
 let audio
