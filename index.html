@@ -27,18 +27,34 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.ran
 let names=[]
 try{names=decodeURIComponent(location.hash.slice(1)).split(',')}catch{}
 const clean=x=>x.replace(/[^\p{L} 0-9_-]/gu,'').trim().slice(0,18)
+if(!location.hash)try{names=JSON.parse(localStorage.getItem('noche27.lastGroup'))||names}catch{}
 if(names.length===8)ids.pop()
 names=ids.map(i=>clean(names[i]||'')||'Jugador '+(i+1))
 const key='noche27:'+names.join(','),fresh=()=>({names,order:shuffle(ids),log:[],round:{},deck:{},seen:{}})
 let s=fresh(),g=-1,timer,timeout,secret=false,homeY=0
-try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+let stored=null,warning=''
+function readGame(){
+try{let raw=localStorage.getItem(key)
+if(raw&&raw!==stored){let data=JSON.parse(raw);if(data.names.length===ids.length&&Array.isArray(data.log)){s=data;stored=raw;return true}}}catch{}
+return false}
+readGame()
+function syncGame(){if(!warning&&readGame()){go(-1);toast('Partida actualizada desde otra pestaña')}}
+window.addEventListener('pageshow',syncGame)
+window.addEventListener('storage',e=>{if(e.key===key)syncGame()})
 function toast(t){clearTimeout(timeout);$('toast').textContent=t;timeout=setTimeout(()=>$('toast').textContent='',2100)}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{toast('El navegador no permite guardar')}}
+function save(){
+if(!warning&&readGame()){go(-1);toast('La partida cambió en otra pestaña. Repite el último toque.');throw Error('Partida actualizada')}
+try{let data=JSON.stringify(s);localStorage.setItem(key,data)
+if(localStorage.getItem(key)!==data)throw Error()
+stored=data;warning=''
+try{localStorage.setItem('noche27.lastGroup',JSON.stringify(names))}catch{}
+}catch{warning='⚠️ No se ha podido guardar en este navegador. Mantén la pestaña abierta y haz una captura del marcador.'}}
 const N=i=>s.names[i],B=(t,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+t+'</button>',F=(t,a,c='primary')=>B(t,a,'full '+c),line=(a,b)=>'<div class="line">'+a+b+'</div>',row=(a,b)=>'<div class="row">'+a+b+'</div>',box=t=>'<section class="panel">'+t+'</section>',title=t=>'<h2>'+t+'</h2>',para=t=>'<p>'+t+'</p>',tag=t=>'<label>'+t+'</label>',list=a=>a.map(N).join(' · ')
 const paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M7 3h10v6a5 5 0 0 1-10 0zM7 5H3q0 7 5 6M17 5h4q0 7-5 6M12 14v6m-5 1h10','M3 20v-2a7 5 0 0 1 14 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6m1 4q4 1 3 6','M12 3a9 9 0 1 1-8 5M3 3v6h6M12 7v6l4 2']
 function render(t){
 clearInterval(timer);secret=false;$('toast').textContent=''
 $('app').innerHTML=g==-1?t:'<div class="play">'+line(B('Cerrar','go(-1)','tiny'),'<small class="muted">NOCHEVIEJA 2027</small>')+'<h1>'+(games[g]||['','Juegos','Marcador','Grupo','Historial'][-g])+'</h1>'+(t.startsWith('<div class="rally">')?'':banner())+t+'</div>'
+if(warning)$('app').insertAdjacentHTML('afterbegin',box(warning))
 document.querySelector('nav').innerHTML=['Juegos','Marcador','Grupo','Historial'].map((l,i)=>B('<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'+l,'go('+(-1-i)+')',(g>=0?0:-g-1)==i?'active':'')).join('')
 scrollTo(0,0)}
 const star='<path d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12" fill="white" stroke="none"/>'
@@ -107,7 +123,7 @@ let n=size()+(out(i)?1:-1)
 render(box(title((out(i)?'¿Reincorporar a ':'¿Retirar a ')+N(i)+'?')+tag(points(i)+' puntos · '+n+' en juego')+para('Se conservan los resultados guardados, las misiones y los comodines. Se reinician los equipos, los turnos de batalla sin cerrar y los repartos de impostor, karaoke y asesino.')+F(out(i)?'Reincorporar':'Confirmar retirada','toggleOut('+i+')',out(i)?'primary':'pink')+F('Cancelar','roster()','')))}
 function toggleOut(i){
 s.out??={};s.out[i]=!out(i);s.version=(s.version||0)+1
-s.battles={};if(s.duel)s.duel.rounds=[]
+s.battles={};s.draws={};if(s.duel)s.duel.rounds=[]
 for(let k of [8,11,13]){s.seen[k]={};delete s.deck[k]}
 save();roster();toast(N(i)+(out(i)?' · Puntos congelados':' vuelve al juego'))}
 function recap(e){
@@ -122,9 +138,12 @@ let left=100*(Math.min(scores[i],0)-lo)/range,w=Math.abs(scores[i])*100/range
 return '<div class="runrow '+(pos===1?'leader':'')+'"><b>'+pos+'º</b><div class="runner"><b>'+N(i)+'</b>'+(out(i)?' 🔒':'')+'<div class="track"><i style="left:'+left+'%;width:'+w+'%;background:'+(scores[i]<0?'#ff8eb6':colors[i])+'"></i></div></div><small style="color:'+(change>0?'#d4fc61':'#ffaabe')+'">'+(change?(change>0?'▲':'▼')+Math.abs(change):'')+'</small><b style="color:'+tone+'">'+(out(i)?'Fijo':delta[i]?signed(delta[i]):'—')+'</b><strong>'+scores[i]+'</strong></div>'}).join('')
 let message=leaders.length===ids.length?'¡Empate total!':leaders.length>1?'¡Empate en cabeza!':N(leaders[0])+' lidera'
 let sub=gap?N(second)+' está a '+gap+' punto'+(gap===1?'':'s')+' del liderato.':leaders.length===ids.length?'La próxima ronda puede romper el empate.':list(leaders)
-render('<div class="rally">'+tag(e.m===2?'⚡ Ronda doble':'Clasificación · '+(e.rows.length?'Resultado guardado':'Sin puntos'))+title(message)+'<div>'+sub+'</div></div><div class="runrow legend"><span>Pos.</span><span>Jugador</span><span>Puesto</span><span>Ronda</span><span>Total</span></div>'+bar+
+render('<div class="rally">'+tag((e.m===2?'⚡ Doble · ':'Clasificación · ')+(warning?'Sin guardar':e.rows.length?'Resultado guardado':'Sin puntos'))+title(message)+'<div>'+sub+'</div></div><div class="runrow legend"><span>Pos.</span><span>Jugador</span><span>Puesto</span><span>Ronda</span><span>Total</span></div>'+bar+
 (e.rows.filter(v=>v.bonus||v.challenge).map(v=>box('<b>'+N(v.i)+'</b> · '+(v.challenge?'🎭 '+v.challenge:'🔥 +5 por racha incluidos'))).join(''))+
-'<div class="continue">'+row(B(e.next?'Otra ronda':'Continuar','go(g)','primary'),B('Elegir juego','go(-1)'))+'</div>'+historyBtn())}
+'<div class="continue">'+row(B(e.next?'Otra ronda':'Continuar','go(g)','primary'),B('Elegir juego','go(-1)'))+'</div>'+shieldPanel(e)+historyBtn())}
+function shieldPanel(e){
+let losses=e?.rows?.filter(v=>v.outcome<0&&!out(v.i)&&(v.shield||!stats(v.i).used))||[]
+return losses.length?box(tag('Comodines · Última ronda')+para('Un uso por persona. Anula el descuento y mantiene la derrota.')+losses.map(v=>F(N(v.i)+(v.shield?' · Quitar comodín':' · Proteger '+Math.abs(v.delta)+' pts'),'toggleShield('+v.i+')','tiny')).join('')):''}
 
 const turn=()=>s.round[g]||0,who=(k=0)=>orderNow()[(turn()+k)%size()]
 const rates={1:[10,5],2:[10,5],3:[5,3],4:[5,3],5:[7,3],6:[5,2],8:[2,2],9:[3,2],11:[2,2],12:[3,2],13:[2,2],14:[5,1],15:[5,3],16:[3,2]}
@@ -170,32 +189,25 @@ let challenge=outcome===-1&&st<0&&(-st)%3===2?shuffle(pool[3].split('|'))[0]:''
 let delta=(outcome<0?-pen:win)*m+bonus
 return {i,outcome,bonus,challenge,base:delta,delta,shield:false}})
 draft={version:s.version||0,rows,g,label,flag,next,m,seen:[8,11,13].includes(g)?{...s.seen[g]}:null}
-if(!rows.length||manual)return commitRound()
-review()}
+commitRound()}
 function toggleShield(i){
-let v=draft.rows.find(x=>x.i===i)
-if(!v||stats(i).used||v.outcome!==-1)return
-v.shield=!v.shield;v.delta=v.shield?0:v.base;review()}
+let e=s.log.at(-1),v=e?.rows?.find(x=>x.i===i)
+if(!v||out(i)||(!v.shield&&stats(i).used)||v.outcome!==-1)return
+v.shield=!v.shield;v.delta=v.shield?0:v.base;save();if(g<0)go(g);else recap(e)}
 function detail(v,edit=false){
 let neg=v.outcome<0
 return '<div class="entry">'+line('<b>'+N(v.i)+'</b>','<strong style="color:'+(v.delta<0?'var(--pink)':'var(--lime)')+'">'+signed(v.delta)+' pts</strong>')+
 (v.bonus?'<small>🔥 Tres victorias · +5 incluidos</small>':'')+
 (v.challenge?para('🎭 Tres derrotas · '+v.challenge):'')+
 (edit&&neg?(stats(v.i).used?'<small class="muted">Comodín gastado</small>':F(v.shield?'✓ Protegido · Quitar comodín':'Usar comodín','toggleShield('+v.i+')',v.shield?'primary tiny':'tiny')):v.shield?'<small>🃏 Comodín usado</small>':'')+'</div>'}
-function review(){
-let pos=draft.rows.filter(v=>v.outcome>0),neg=draft.rows.filter(v=>v.outcome<0)
-let y=scrollY
-render(title('Confirmar resultado')+(pos.length?tag('Victoria')+pos.map(v=>detail(v)).join(''):'')+
-(neg.length?tag('Derrota')+para('Un comodín por persona y noche. Evita perder puntos, pero la derrota cuenta para la racha.')+neg.map(v=>detail(v,true)).join(''):'')+
-F('Guardar resultado','commitRound()')+F('Cancelar','go(g)',''))
-if(draft.reviewed)scrollTo(0,y)
-draft.reviewed=true}
 function commitRound(){
 if(!draft||draft.g!==g||draft.rows.some(v=>out(v.i)))return
 let e=draft;draft=null
+let teams=g>=18?duel.team:g===4?s.duel.rounds[turn()].teams:s.draws?.[g]?.teams
+if(teams)s.lastPlayed=signature(teams)
 s.log.push(e)
 if(e.next){s.round[g]=turn()+1;if(e.seen)s.seen[g]={}}
-save();if(g>=0)return recap(e);go(g);toast('Ajuste guardado')}
+save();if(g>=0)return recap(e);go(g);toast(warning?'Sin guardar':'Ajuste guardado')}
 function undo(){let e=s.log.at(-1);if(!e)return
 if(e.rows?e.rows.some(v=>out(v.i)):e.a.some(out))return toast('Reincorpora antes a quienes tienen puntos congelados')
 s.log.pop();if(e.next)s.round[e.g]--;if(e.seen&&(e.version||0)===(s.version||0))s.seen[e.g]=e.seen;save();go(g);toast('Resultado deshecho')}
@@ -217,7 +229,7 @@ function pick(action,except=-1){return '<div class="grid">'+active().filter(i=>i
 function go(i){if(g===-1)homeY=i<0?0:scrollY;draft=null;g=i;if(i==-1)return home()
 if(i==-2)return board()
 if(i==-3)return roster()
-if(i==-4)return render(historyBtn()+(s.log.length?[...s.log].reverse().map(historyItem).join(''):para('Aquí aparecerán los resultados.')))
+if(i==-4)return render(historyBtn()+shieldPanel(s.log.at(-1))+(s.log.length?[...s.log].reverse().map(historyItem).join(''):para('Aquí aparecerán los resultados.')))
 if(size()<minPlayers(i))return render(box(title('Faltan jugadores')+para('Este juego necesita al menos '+minPlayers(i)+' personas. En juego ahora mismo hay '+size()+'.')+F('Gestionar grupo','go(-3)')+F('Elegir juego','go(-1)','')))
 if(!s.deck[g]){s.deck[g]=shuffle(pool[g].split('|'));s.seen[g]={};save()}
 play()}
@@ -230,19 +242,43 @@ let audio
 function start(n){clearInterval(timer);try{audio=audio||new AudioContext();audio.resume()}catch{}
 let end=Date.now()+1000*n;timer=setInterval(()=>{let left=Math.ceil((end-Date.now())/1000);$('clock').textContent=left>0?(g==7?'● ● ●':left+' s'):(g==7?'¡BUM!':'¡Tiempo!');if(left<=0){clearInterval(timer);navigator.vibrate?.(200);if(audio){let o=audio.createOscillator(),v=audio.createGain();v.gain.value=.12;o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.4)}}},100)}
 const skip=()=>F('Pasar sin puntos','record([],0)',''),deal=()=>s.deck[g][turn()%s.deck[g].length],win=(a,p,t)=>F(t+' · +'+((g<=6?rates[g][0]:p)*mult()),'record(['+a+'],'+p+')')
+const redrawButton=()=>F('🔀 Volver a sortear','redraw()','')
+const signature=t=>t.map(a=>[...a].sort().join(',')).sort().join('|')
+function lottery(ref=null,old=null){
+let pool=active().filter(i=>i!==ref),teams
+for(let n=0;n<50;n++){
+let order=shuffle(pool),cut=Math.floor(order.length/2)+(order.length%2&&Math.random()<.5?1:0)
+teams=[order.slice(0,cut),order.slice(cut)]
+if(signature(teams)!==s.lastDraw&&(!old||signature(teams)!==signature(old))&&signature(teams)!==s.lastPlayed)break}
+s.lastDraw=signature(teams)
+return teams}
+function drawTeams(force=false){
+s.draws??={}
+let old=s.draws[g]
+if(force||!old||old.r!==turn()){
+s.draws[g]={r:turn(),teams:lottery(size()%2?who():null,old?.teams)};save()}
+return s.draws[g].teams}
+function redraw(){
+if(g>=18){if(duel.played.some(Boolean)||duel.shown)return
+duel.team=lottery(duel.ref,duel.team);save()}
+else if(g===4){let h=s.duel.rounds[turn()];h.teams=lottery(null,h.teams);save()}
+else drawTeams(true)
+play()}
 function music(step=0){
 const r=turn(),j=who()
 s.duel??={songs:shuffle(pool[4].split('|')),rounds:[]}
 const m=s.duel
-const h=m.rounds[r]??={side:Math.random()<.5?0:1,players:shuffle(active().filter(i=>i!==j))}
-save()
-const split=half()-Number(size()%2===0&&h.side===0);const teams=[h.players.slice(0,split),h.players.slice(split)]
-teams[h.side].push(j)
-const side=h.side?'B':'A',song=m.songs[r%m.songs.length].split('~')
+const h=m.rounds[r]??={}
+if(!h.teams){
+if(h.players){let cut=half()-Number(size()%2===0&&h.side===0)
+h.teams=[h.players.slice(0,cut),h.players.slice(cut)];h.teams[h.side].push(j)}
+else h.teams=lottery()
+save()}
+const teams=h.teams,side=teams[0].includes(j)?'A':'B',song=m.songs[r%m.songs.length].split('~')
 const head=tag('Ronda '+(r+1)+' · DJ del equipo '+side)+title(N(j))
 const groups=teams.map((a,i)=>box(tag('Equipo '+(i?'B':'A'))+a.map(p=>p===j?'<strong>'+N(p)+' (DJ)</strong>':N(p)).join(' · '))).join('')
 const answer=box(tag(step===1?'Solo para el DJ':'Solución')+title(song[0])+para(song[1]))
-if(step===0)return render(head+para('Pasa el móvil a '+N(j)+'. Solo el DJ puede ver la canción.')+F('Soy '+N(j)+' · Ver canción','music(1)')+groups+para('El DJ tararea sin letra. El resto intenta adivinar. El primer equipo que acierte el título gana. El DJ suma o pierde puntos con su equipo.'))
+if(step===0)return render(head+para('Pasa el móvil a '+N(j)+'. Solo el DJ puede ver la canción.')+F('Soy '+N(j)+' · Ver canción','music(1)')+groups+redrawButton()+para('El DJ tararea sin letra. El resto intenta adivinar. El primer equipo que acierte el título gana. El DJ suma o pierde puntos con su equipo.'))
 if(step===1){render(head+answer+F('Ocultar y jugar','music(2)')+F('No la conozco · Cambiar canción','changeSong()','')+para('Tararea para los dos equipos. No des pistas sobre el título ni el artista.'));secret=true;return}
 if(step===2)return render(head+box(title('¡A tararear!')+clock(30))+F('Mostrar solución','music(3)')+groups)
 render(head+answer+win(teams[0],5,'Gana A')+win(teams[1],5,'Gana B')+skip()+groups)
@@ -255,10 +291,11 @@ a.push(a.splice(k,1)[0]);music(1)
 function play(){
 if(g>=18)return battle()
 if(g===4)return music()
-let r=turn(),j=who(),k=who(1),d=deal(),a=active().slice(size()%2,size()%2+half()).map((_,i)=>who(i+size()%2)),b=active().slice(-half()).map((_,i)=>who(i+size()%2+half())),head=tag('Ronda '+(r+1)),t=''
+let r=turn(),j=who(),k=who(1),d=deal(),head=tag('Ronda '+(r+1)),t=''
 if([0,8,11,13,17].includes(g))return roles()
 if([1,2,15].includes(g)){
-t=para(g==15?'Formad parejas dentro de cada equipo. Si sois tres, bailad en trío. Usad una hoja por grupo. Al parar la música, dobladla por la mitad. Si alguien pisa fuera, su pareja queda eliminada. Gana el equipo de la última pareja.':pool[g])+title(size()%2?'Árbitro · '+N(j):'Arbitraje compartido')+box(tag('Equipo A')+title(list(a))+win(a,5,'Gana A'))+box(tag('Equipo B')+title(list(b))+win(b,5,'Gana B'))+para(size()%2?'El árbitro no puntúa y cambia en cada ronda.':'Jugáis todos. Acordad el resultado entre los dos equipos.')}
+let [a,b]=drawTeams()
+t=redrawButton()+para(g==15?'Formad parejas dentro de cada equipo. Si sois tres, bailad en trío. Usad una hoja por grupo. Al parar la música, dobladla por la mitad. Si alguien pisa fuera, su pareja queda eliminada. Gana el equipo de la última pareja.':pool[g])+title(size()%2?'Árbitro · '+N(j):'Arbitraje compartido')+box(tag('Equipo A')+title(list(a))+win(a,5,'Gana A'))+box(tag('Equipo B')+title(list(b))+win(b,5,'Gana B'))+para(size()%2?'El árbitro no puntúa y cambia en cada ronda.':'Jugáis todos. Acordad el resultado entre los dos equipos.')}
 if(g==3||g==5)t=title(N(j))+(g==3?para('Pincha un globo y juega el reto que aparece aquí. También vale sin globos.'):'')+box(title(d)+(g==5?clock(60):''))+win(j,g==5?7:5,'¡Conseguido!')+F('No conseguido · −'+3*mult(),'record(['+j+'],-3)','pink')
 if(g==6||g==9)return mime(false)
 if(g==7)t=para('Decid una respuesta sin repetir y pasad el móvil. Cuando explote, toca el nombre de quien lo tenía. Pierde 1 punto.')+box(title(d)+'<div class="clock center" id="clock">?</div>'+F('Activar bomba','start(15+Math.floor(Math.random()*31))'))+pick('record([@],-1)')
@@ -316,10 +353,9 @@ const letters=['A','B'],tracked=()=>[24,26,28,29,30].includes(g)
 function getBattle(){
 let count=s.log.filter(e=>e.g>=18&&e.next).length,ref=size()%2?orderNow()[count%size()]:null
 s.battles??={}
-let key=g+'-'+turn()+'-'+count
+let key=Object.keys(s.battles).find(k=>k.startsWith(g+'-'+turn()+'-'))||g+'-'+turn()+'-'+count
 if(!s.battles[key]){
-let order=shuffle(active().filter(i=>i!==ref))
-s.battles[key]={ref,team:[order.slice(0,half()),order.slice(half())],marks:[0,0],played:[false,false],laughed:[[],[]],offset:0}
+s.battles[key]={ref,team:lottery(ref),marks:[0,0],played:[false,false],laughed:[[],[]],offset:0}
 save()}
 duel=s.battles[key];return duel}
 function battle(){
@@ -330,7 +366,7 @@ rules=rules.replace('cuatro relevos','todos los relevos').replace('filas de cuat
 if(g===19)material=2*(half()-1)+' globos y dos recorridos despejados'}
 if(duel.ref===null)rules=rules.replaceAll('El árbitro','El grupo').replaceAll('el árbitro','el grupo')+' Un compañero maneja el móvil. Acordad el resultado entre todos.'
 let t=tag(match()+' · Ronda '+(turn()+1))+title(duel.ref===null?'Arbitraje compartido':'Árbitro · '+N(duel.ref))+
-duel.team.map((a,i)=>'<div class="entry">'+tag('Equipo '+letters[i]+(tracked()&&duel.played[i]?' · '+duel.marks[i]+' aciertos':''))+list(a)+'</div>').join('')+box(tag('Material')+material+para(rules))
+duel.team.map((a,i)=>'<div class="entry">'+tag('Equipo '+letters[i]+(tracked()&&duel.played[i]?' · '+duel.marks[i]+' aciertos':''))+list(a)+'</div>').join('')+(duel.played.some(Boolean)||duel.shown?'':redrawButton())+box(tag('Material')+material+para(rules))
 if([25,27,30,31].includes(g))t+=box(tag('Consigna')+title(deal()))
 if(tracked()){
 let done=duel.played.every(Boolean)
